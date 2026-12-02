@@ -99,6 +99,7 @@ const elements = {
   sourceLanguageBtn: document.querySelector("#sourceLanguageBtn"),
   targetLanguageBtn: document.querySelector("#targetLanguageBtn"),
   swapBtn: document.querySelector("#swapBtn"),
+  bottomConsole: document.querySelector(".bottom-console"),
   bottomStatus: document.querySelector("#bottomStatus"),
   modeTitle: document.querySelector("#modeTitle"),
   modeSubtitle: document.querySelector("#modeSubtitle"),
@@ -3167,6 +3168,24 @@ window.addEventListener("beforeunload", () => {
 
 const buildTag = document.querySelector("#buildTag");
 if (buildTag) buildTag.textContent = APP_BUILD;
+
+// The bottom console is content-driven (no hardcoded height), so measure its
+// real height into --console-height. The translate surface and the edit/trans
+// sheets are anchored to that variable, which keeps the layout exact across
+// devices, safe areas, mode switches, and WeChat webviews without any of the
+// fragile per-viewport height clamps this used to rely on.
+function syncConsoleHeight() {
+  const el = elements.bottomConsole;
+  if (!el) return;
+  const h = Math.round(el.getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.setProperty("--console-height", `${h}px`);
+}
+if (elements.bottomConsole && typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(syncConsoleHeight).observe(elements.bottomConsole);
+}
+window.addEventListener("orientationchange", syncConsoleHeight);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", syncConsoleHeight);
+syncConsoleHeight();
 
 // WeChat's webview caches HTML aggressively, stranding customers on stale
 // builds. Compare against the server's version marker and self-heal with a
